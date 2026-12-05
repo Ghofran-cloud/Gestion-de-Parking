@@ -1,15 +1,19 @@
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 
 namespace GestionParking.Forms
 {
-   
+    /// <summary>
+    /// Couleurs, polices et petites méthodes réutilisées par toutes les fenêtres,
+    /// pour que l'application ait un style uniforme et moderne.
+    /// </summary>
     public static class Theme
     {
-       
-        public static readonly Color Fond = Color.FromArgb(241, 245, 249);      
+        // ----- Couleurs -----
+        public static readonly Color Fond = Color.FromArgb(241, 245, 249);      // gris très clair
         public static readonly Color Carte = Color.White;
-        public static readonly Color Entete = Color.FromArgb(30, 41, 59);       
+        public static readonly Color Entete = Color.FromArgb(30, 41, 59);       // bleu nuit
         public static readonly Color Bleu = Color.FromArgb(37, 99, 235);
         public static readonly Color Vert = Color.FromArgb(22, 163, 74);
         public static readonly Color Rouge = Color.FromArgb(220, 38, 38);
@@ -18,14 +22,14 @@ namespace GestionParking.Forms
         public static readonly Color Texte = Color.FromArgb(15, 23, 42);
         public static readonly Color Bordure = Color.FromArgb(226, 232, 240);
 
-        
+        // ----- Polices -----
         public static readonly Font Normale = new Font("Segoe UI", 10F);
         public static readonly Font Gras = new Font("Segoe UI Semibold", 10F);
         public static readonly Font Titre = new Font("Segoe UI Semibold", 18F);
         public static readonly Font SousTitre = new Font("Segoe UI", 10F);
         public static readonly Font Chiffre = new Font("Segoe UI Semibold", 22F);
 
-        
+        /// <summary>Réglages communs à toutes les fenêtres.</summary>
         public static void AppliquerFenetre(Form f, string titre, int largeur, int hauteur)
         {
             f.Text = titre;
@@ -37,7 +41,7 @@ namespace GestionParking.Forms
             f.ForeColor = Texte;
         }
 
-        
+        /// <summary>Bandeau bleu nuit en haut de la fenêtre.</summary>
         public static Panel CreerEntete(string titre, string sousTitre)
         {
             var panel = new Panel { Dock = DockStyle.Top, Height = 80, BackColor = Entete };
@@ -54,7 +58,33 @@ namespace GestionParking.Forms
             return panel;
         }
 
-        
+        /// <summary>
+        /// Ajoute à droite du bandeau : le nom de la personne connectée + un bouton "Se déconnecter".
+        /// Renvoie le libellé pour pouvoir le mettre à jour (ex : après un changement de nom).
+        /// </summary>
+        public static Label AjouterZoneUtilisateur(Panel entete, string texte, Action deconnexion)
+        {
+            var zone = new Panel { Dock = DockStyle.Right, Width = 340, BackColor = Color.Transparent };
+
+            var lbl = new Label
+            {
+                Text = texte, ForeColor = Color.White, Font = Gras,
+                AutoSize = false, Size = new Size(320, 24), Location = new Point(0, 12),
+                TextAlign = ContentAlignment.MiddleRight
+            };
+
+            var btn = CreerBouton("Se déconnecter", Color.FromArgb(71, 85, 105), 150);
+            btn.Height = 30;
+            btn.Location = new Point(170, 42);
+            btn.Click += (s, e) => deconnexion();
+
+            zone.Controls.Add(lbl);
+            zone.Controls.Add(btn);
+            entete.Controls.Add(zone);
+            return lbl;
+        }
+
+        /// <summary>Bouton plat coloré.</summary>
         public static Button CreerBouton(string texte, Color couleur, int largeur = 140)
         {
             var b = new Button
@@ -74,7 +104,7 @@ namespace GestionParking.Forms
             return b;
         }
 
-        
+        /// <summary>Panneau blanc (formulaire de saisie) collé à droite.</summary>
         public static Panel CreerPanneauDroite(string titre, int largeur = 340)
         {
             var p = new Panel
@@ -89,7 +119,10 @@ namespace GestionParking.Forms
             return p;
         }
 
-        
+        /// <summary>
+        /// Ajoute "libellé + champ de saisie" dans un panneau, l'un sous l'autre.
+        /// y est la position verticale courante : elle avance automatiquement.
+        /// </summary>
         public static void AjouterChamp(Control parent, string libelle, Control champ, ref int y)
         {
             parent.Controls.Add(new Label { Text = libelle, ForeColor = Gris, AutoSize = true, Location = new Point(20, y) });
@@ -100,14 +133,14 @@ namespace GestionParking.Forms
             y += 60;
         }
 
-        
+        /// <summary>Rangée de boutons qui passent à la ligne automatiquement.</summary>
         public static FlowLayoutPanel CreerRangeeBoutons(Control parent, int y, params Button[] boutons)
         {
             var flow = new FlowLayoutPanel
             {
                 Location = new Point(20, y),
                 Width = parent.Width - 40,
-                Height = (boutons.Length + 1) / 2 * 46,   
+                Height = (boutons.Length + 1) / 2 * 46,   // 2 boutons par ligne
                 BackColor = Color.Transparent
             };
             flow.Controls.AddRange(boutons);
@@ -115,7 +148,7 @@ namespace GestionParking.Forms
             return flow;
         }
 
-        
+        /// <summary>Style d'une grille : lignes alternées, en-tête coloré, sélection ligne entière.</summary>
         public static void StyliserGrille(DataGridView g)
         {
             g.Dock = DockStyle.Fill;
@@ -149,7 +182,7 @@ namespace GestionParking.Forms
             g.DefaultCellStyle.Padding = new Padding(6, 0, 6, 0);
             g.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(248, 250, 252);
 
-            
+            // Après chaque chargement : colonne "Id" étroite
             g.DataBindingComplete += (s, e) =>
             {
                 if (g.Columns.Contains("Id"))
@@ -160,7 +193,7 @@ namespace GestionParking.Forms
             };
         }
 
-        
+        /// <summary>Colore le texte d'une colonne "Statut" selon sa valeur (vert, orange, rouge, gris).</summary>
         public static void ColorerStatuts(DataGridView g, string nomColonne = "Statut")
         {
             g.CellFormatting += (s, e) =>
@@ -187,14 +220,14 @@ namespace GestionParking.Forms
             };
         }
 
-        
+        /// <summary>Renvoie l'Id de la ligne sélectionnée (colonne "Id"), ou null.</summary>
         public static int? IdSelectionne(DataGridView g)
         {
             if (g.CurrentRow == null || !g.Columns.Contains("Id")) return null;
             return g.CurrentRow.Cells["Id"].Value as int?;
         }
 
-        
+        // ----- Messages -----
         public static void Info(string message) =>
             MessageBox.Show(message, "Information", MessageBoxButtons.OK, MessageBoxIcon.Information);
 

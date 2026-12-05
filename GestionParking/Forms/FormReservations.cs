@@ -9,14 +9,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GestionParking.Forms
 {
-
-   
-
-    
-
+    /// <summary>
+    /// Membre 3 — Gestion des réservations : réserver, modifier, payer, annuler, supprimer.
+    ///
+    /// Deux modes selon la personne connectée :
+    ///  - clientId == null  : administrateur, on voit les réservations de TOUS les clients ;
+    ///  - clientId != null  : client, on ne voit et ne gère QUE ses propres réservations.
+    /// </summary>
     public class FormReservations : Form
     {
         private readonly ParkingContext db = new ParkingContext();
+        private readonly int? clientId;          // null = administrateur (tout voir)
 
         private readonly DataGridView grille = new DataGridView();
         private readonly ComboBox cmbFiltre = new ComboBox { Width = 180, DropDownStyle = ComboBoxStyle.DropDownList };
@@ -29,20 +32,41 @@ namespace GestionParking.Forms
         private readonly ComboBox cmbMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
         private readonly Label lblMontant = new Label();
 
-        public FormReservations()
+        public FormReservations(int? clientId = null)
         {
+            // Sécurité : un client ne peut ouvrir que SES réservations, un admin peut tout ouvrir
+            if (clientId != null && Session.Utilisateur?.Id != clientId)
+                throw new UnauthorizedAccessException("Vous ne pouvez consulter que vos propres réservations.");
+            this.clientId = clientId;
+
             Theme.AppliquerFenetre(this, "Gestion des réservations", 1250, 780);
+            if (EstModeClient) MinimumSize = Size.Empty;      // fenêtre intégrée dans l'espace client
+
             ConstruireInterface();
+            cmbClient.Enabled = !EstModeClient;               // un client ne peut pas réserver pour quelqu'un d'autre
             ChargerListes();
             ChargerReservations();
-            FormClosed += (s, e) => db.Dispose();
         }
 
+        private bool EstModeClient => clientId != null;
 
-        
+        /// <summary>Relit la base (ex : après l'ajout d'un véhicule dans un autre onglet).</summary>
+        public void Recharger()
+        {
+            db.ChangeTracker.Clear();
+            ChargerListes();
+            ChargerReservations();
+        }
 
-  
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) db.Dispose();
+            base.Dispose(disposing);
+        }
 
+        // =====================================================================
+        //  Construction de l'interface
+        // =====================================================================
         private void ConstruireInterface()
         {
             var centre = new Panel { Dock = DockStyle.Fill, Padding = new Padding(20) };
@@ -66,11 +90,7 @@ namespace GestionParking.Forms
             centre.Controls.Add(barre);
             Controls.Add(centre);
 
-
-            
-
-      
-
+            // ----- Panneau de droite -----
             var panneau = Theme.CreerPanneauDroite("Réservation", 360);
             int y = 60;
             Theme.AjouterChamp(panneau, "Client *", cmbClient, ref y);
@@ -104,37 +124,36 @@ namespace GestionParking.Forms
             Theme.CreerRangeeBoutons(panneau, y + 10, btnReserver, btnModifier, btnPayer, btnAnnuler, btnSupprimer, btnNouveau);
             Controls.Add(panneau);
 
-            Controls.Add(Theme.CreerEntete("📅  Réservations", "Créez une réservation, payez-la ou annulez-la (remboursement automatique)"));
-
+            // Dans l'espace client, c'est l'espace client qui affiche le bandeau
+            if (!EstModeClient)
+                Controls.Add(Theme.CreerEntete("📅  Réservations", "Créez une réservation, payez-la ou annulez-la (remboursement automatique)"));
 
             // Le montant estimé se met à jour quand on change la place ou les dates
-
             cmbClient.SelectedIndexChanged += (s, e) => ChargerVehiculesDuClient();
             cmbPlace.SelectedIndexChanged += (s, e) => MettreAJourMontant();
             dtDebut.ValueChanged += (s, e) => MettreAJourMontant();
             dtFin.ValueChanged += (s, e) => MettreAJourMontant();
         }
 
-
-        
+        // =====================================================================
+        //  Chargement des données
+        // =====================================================================
         private void ChargerListes()
         {
-            
-
-        private void ChargerListes()
-        {
-          
-
-            cmbClient.DataSource = db.Clients
+            // Les clients avec leurs véhicules et réservations
+            // (un client connecté ne voit que lui-même dans la liste)
+            var requeteClients = db.Clients
                 .Include(c => c.Vehicules)
                 .Include(c => c.Reservations)
-                .OrderBy(c => c.Nom)
-                .ToList();
+                .AsQueryable();
+            if (clientId != null)
+            {
+                int moi = clientId.Value;
+                requeteClients = requeteClients.Where(c => c.Id == moi);
+            }
+            cmbClient.DataSource = requeteClients.OrderBy(c => c.Nom).ToList();
 
-
-            
-
-
+            // Les places en service, avec leur parking (pour les tarifs) et leurs réservations (pour les chevauchements)
             cmbPlace.DataSource = db.Places
                 .Include(p => p.Parking).ThenInclude(pk => pk!.Tarifs)
                 .Include(p => p.Reservations)
@@ -158,6 +177,13 @@ namespace GestionParking.Forms
                 .Include(r => r.Paiement)
                 .Include(r => r.Place).ThenInclude(p => p!.Parking).ThenInclude(pk => pk!.Tarifs)
                 .AsQueryable();
+
+            // Un client ne voit que SES réservations (filtre sur la clé étrangère ClientId)
+            if (clientId != null)
+            {
+                int moi = clientId.Value;
+                requete = requete.Where(r => r.ClientId == moi);
+            }
 
             if (cmbFiltre.SelectedIndex > 0)
             {
@@ -192,7 +218,12 @@ namespace GestionParking.Forms
         private Reservation? ReservationSelectionnee()
         {
             int? id = Theme.IdSelectionne(grille);
-            return id == null ? null : db.Reservations.Find(id);
+            var r = id == null ? null : db.Reservations.Find(id);
+
+            // Garde-fou : un client ne peut jamais agir sur la réservation d'un autre
+            if (r != null && clientId != null && r.ClientId != clientId)
+                return null;
+            return r;
         }
 
         private void AfficherReservationSelectionnee()
@@ -227,9 +258,9 @@ namespace GestionParking.Forms
             }
         }
 
-
-        
-
+        // =====================================================================
+        //  Actions
+        // =====================================================================
         private void Reserver()
         {
             if (cmbClient.SelectedItem is not Client client || cmbPlace.SelectedItem is not Place place)
@@ -240,9 +271,7 @@ namespace GestionParking.Forms
 
             try
             {
-
                 // Méthode métier : vérifie les dates, le véhicule et la disponibilité de la place
-
                 var r = client.Reserver(place, dtDebut.Value, dtFin.Value, (cmbVehicule.SelectedItem as Vehicule)!);
                 db.SaveChanges();
                 Theme.Info($"Réservation #{r.Id} créée pour la place {place.Numero}.\nMontant : {r.CalculerMontant():0.00} €");
@@ -272,7 +301,7 @@ namespace GestionParking.Forms
             DateTime debut = dtDebut.Value, fin = dtFin.Value;
             if (fin <= debut) { Theme.Erreur("La date de fin doit être après la date de début."); return; }
 
-
+            // Même vérification que Place.EstDisponible, mais en ignorant la réservation modifiée
             bool chevauche = place.Reservations.Any(x =>
                 x.Id != r.Id
                 && (x.Statut == StatutReservation.EN_ATTENTE || x.Statut == StatutReservation.CONFIRMEE)
@@ -313,10 +342,7 @@ namespace GestionParking.Forms
 
             try
             {
-
-
                 r.Annuler();   // libère la place et rembourse si déjà payée
-
                 db.SaveChanges();
                 string rembourse = r.Paiement?.Statut == "REMBOURSE" ? $"\n{r.Paiement.Montant:0.00} € remboursés." : "";
                 Theme.Info($"Réservation #{r.Id} annulée.{rembourse}");
@@ -349,4 +375,4 @@ namespace GestionParking.Forms
             MettreAJourMontant();
         }
     }
-
+}
