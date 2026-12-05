@@ -76,16 +76,6 @@ namespace GestionParking.Migrations
                     b.HasIndex("AdministrateurId");
 
                     b.ToTable("Parkings");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            AdministrateurId = 1,
-                            Adresse = "12 rue de la Gare",
-                            Capacite = 20,
-                            Nom = "Parking Centre"
-                        });
                 });
 
             modelBuilder.Entity("GestionParking.Models.Place", b =>
@@ -118,80 +108,6 @@ namespace GestionParking.Migrations
                         .IsUnique();
 
                     b.ToTable("Places");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Etage = 0,
-                            Numero = "A01",
-                            ParkingId = 1,
-                            Statut = "LIBRE",
-                            Type = "Standard"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Etage = 0,
-                            Numero = "A02",
-                            ParkingId = 1,
-                            Statut = "LIBRE",
-                            Type = "Standard"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Etage = 0,
-                            Numero = "A03",
-                            ParkingId = 1,
-                            Statut = "LIBRE",
-                            Type = "Standard"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Etage = 0,
-                            Numero = "A04",
-                            ParkingId = 1,
-                            Statut = "LIBRE",
-                            Type = "Moto"
-                        },
-                        new
-                        {
-                            Id = 5,
-                            Etage = 1,
-                            Numero = "B01",
-                            ParkingId = 1,
-                            Statut = "LIBRE",
-                            Type = "Electrique"
-                        },
-                        new
-                        {
-                            Id = 6,
-                            Etage = 1,
-                            Numero = "B02",
-                            ParkingId = 1,
-                            Statut = "LIBRE",
-                            Type = "Electrique"
-                        },
-                        new
-                        {
-                            Id = 7,
-                            Etage = 1,
-                            Numero = "B03",
-                            ParkingId = 1,
-                            Statut = "LIBRE",
-                            Type = "Standard"
-                        },
-                        new
-                        {
-                            Id = 8,
-                            Etage = 1,
-                            Numero = "B04",
-                            ParkingId = 1,
-                            Statut = "HORS_SERVICE",
-                            Type = "Standard"
-                        });
                 });
 
             modelBuilder.Entity("GestionParking.Models.Reservation", b =>
@@ -254,32 +170,6 @@ namespace GestionParking.Migrations
                     b.HasIndex("ParkingId");
 
                     b.ToTable("Tarifs");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            ParkingId = 1,
-                            PrixHeure = 2.5,
-                            PrixJour = 20.0,
-                            TypePlace = "Standard"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            ParkingId = 1,
-                            PrixHeure = 3.0,
-                            PrixJour = 25.0,
-                            TypePlace = "Electrique"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            ParkingId = 1,
-                            PrixHeure = 1.0,
-                            PrixJour = 8.0,
-                            TypePlace = "Moto"
-                        });
                 });
 
             modelBuilder.Entity("GestionParking.Models.Utilisateur", b =>
@@ -354,35 +244,6 @@ namespace GestionParking.Migrations
                         .IsUnique();
 
                     b.ToTable("Vehicules");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            ClientId = 2,
-                            Immatriculation = "AB-123-CD",
-                            Marque = "Peugeot",
-                            Modele = "208",
-                            Type = "Voiture"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            ClientId = 3,
-                            Immatriculation = "EF-456-GH",
-                            Marque = "Renault",
-                            Modele = "Zoe",
-                            Type = "Voiture"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            ClientId = 4,
-                            Immatriculation = "IJ-789-KL",
-                            Marque = "Yamaha",
-                            Modele = "MT-07",
-                            Type = "Moto"
-                        });
                 });
 
             modelBuilder.Entity("GestionParking.Models.Administrateur", b =>
@@ -416,35 +277,6 @@ namespace GestionParking.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasDiscriminator().HasValue("Client");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 2,
-                            Email = "ghofran@mail.com",
-                            MotDePasse = "1234",
-                            Nom = "Ben Ali",
-                            Prenom = "Ghofran",
-                            Telephone = "0600000000"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Email = "mariem@mail.com",
-                            MotDePasse = "1234",
-                            Nom = "Trabelsi",
-                            Prenom = "Mariem",
-                            Telephone = "0611111111"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Email = "yasmine@mail.com",
-                            MotDePasse = "1234",
-                            Nom = "Gharbi",
-                            Prenom = "Yasmine",
-                            Telephone = "0622222222"
-                        });
                 });
 
             modelBuilder.Entity("GestionParking.Models.Paiement", b =>

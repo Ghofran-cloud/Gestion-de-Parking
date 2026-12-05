@@ -1,18 +1,26 @@
 using System;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using GestionParking.Enums;
 
 namespace GestionParking.Models
 {
+    [Table("Paiements")]
     public class Paiement
     {
+        [Key]
         public int Id { get; set; }
         public double Montant { get; set; }
-        public DateTime? DatePaiement { get; set; }   
-        public ModePaiement Mode { get; set; }
-        public string Statut { get; set; } = "EN_ATTENTE";   
+        public DateTime? DatePaiement { get; set; }   // vide tant que le paiement n'est pas effectué
+        public ModePaiement Mode { get; set; }      // enregistré en texte (voir ParkingContext)
+        [Required]
+        public string Statut { get; set; } = "EN_ATTENTE";   // "EN_ATTENTE", "EFFECTUE", "REMBOURSE"
 
-    
+        // Reservation 1 --- 0..1 Paiement : la clé étrangère est du côté Paiement
         public int ReservationId { get; set; }
+
+        [ForeignKey(nameof(ReservationId))]         // c'est Paiement qui porte la clé étrangère (dépendant)
+        [InverseProperty("Paiement")]               // l'autre bout : Reservation.Paiement
         public Reservation? Reservation { get; set; }
 
         public bool Effectuer()

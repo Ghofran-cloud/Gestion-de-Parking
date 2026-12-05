@@ -1,28 +1,41 @@
 using System;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using GestionParking.Enums;
 
 namespace GestionParking.Models
 {
+    [Table("Reservations")]
     public class Reservation
     {
-        public int Id { get; set; }                 
+        [Key]
+        public int Id { get; set; }                 // généré par la base (plus de compteur static)
         public DateTime DateDebut { get; set; }
         public DateTime DateFin { get; set; }
         public StatutReservation Statut { get; set; } = StatutReservation.EN_ATTENTE;
 
-        
+        // Client 1 --- 0..* Reservation (effectue)
         public int ClientId { get; set; }
+
+        [ForeignKey(nameof(ClientId))]
+        [InverseProperty("Reservations")]          // l'autre bout : Client.Reservations
         public Client? Client { get; set; }
 
-        
+        // Reservation 0..* --- 1 Place (réserve)
         public int PlaceId { get; set; }
+
+        [ForeignKey(nameof(PlaceId))]
+        [InverseProperty("Reservations")]          // l'autre bout : Place.Reservations
         public Place? Place { get; set; }
 
-        
+        // Reservation 0..* --- 1 Vehicule (concerne)
         public int VehiculeId { get; set; }
+
+        [ForeignKey(nameof(VehiculeId))]
         public Vehicule? Vehicule { get; set; }
 
-        
+        // Reservation 1 --- 0..1 Paiement (est réglée par) : la clé étrangère ReservationId est dans la table Paiements
+        [InverseProperty("Reservation")]
         public Paiement? Paiement { get; set; }
 
         public void Confirmer()
@@ -50,7 +63,7 @@ namespace GestionParking.Models
             Place?.Liberer();
         }
 
-        
+        /// <summary>Nécessite que Place, Place.Parking et ses Tarifs soient chargés (Include).</summary>
         public double CalculerMontant()
         {
             if (Place?.Parking == null) return 0;
@@ -59,7 +72,7 @@ namespace GestionParking.Models
             return tarif.CalculerPrix(dureeHeures);
         }
 
-        
+        /// <summary>Crée et effectue le paiement de la réservation, puis la confirme.</summary>
         public Paiement Payer(ModePaiement mode)
         {
             if (Paiement != null && Paiement.Statut == "EFFECTUE")

@@ -1,17 +1,28 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace GestionParking.Models
 {
+    // Pas de [Table] ici : Client est rangé dans la table "Utilisateurs" (héritage TPH),
+    // EF ajoute une colonne "Discriminator" = "Client" pour le distinguer de l'Administrateur.
     public class Client : Utilisateur
     {
         public string Telephone { get; set; } = "";
 
+        // Client 1 --- 0..* Vehicule (possède) : la clé étrangère ClientId est dans la table Vehicules
+        [InverseProperty("Client")]
         public List<Vehicule> Vehicules { get; set; } = new List<Vehicule>();
 
+        // Client 1 --- 0..* Reservation (effectue) : la clé étrangère ClientId est dans la table Reservations
+        [InverseProperty("Client")]
         public List<Reservation> Reservations { get; set; } = new List<Reservation>();
 
+        /// <summary>
+        /// Crée une réservation (statut EN_ATTENTE) après avoir vérifié le créneau.
+        /// L'enregistrement en base se fait ensuite avec db.SaveChanges().
+        /// </summary>
         public Reservation Reserver(Place place, DateTime debut, DateTime fin, Vehicule vehicule)
         {
             if (fin <= debut)

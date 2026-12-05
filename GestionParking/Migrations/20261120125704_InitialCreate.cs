@@ -186,56 +186,6 @@ namespace GestionParking.Migrations
                 columns: new[] { "Id", "Discriminator", "Email", "MotDePasse", "Nom", "Prenom", "Role" },
                 values: new object[] { 1, "Administrateur", "admin@parking.fr", "admin123", "Martin", "Sophie", "SuperAdmin" });
 
-            migrationBuilder.InsertData(
-                table: "Utilisateurs",
-                columns: new[] { "Id", "Discriminator", "Email", "MotDePasse", "Nom", "Prenom", "Telephone" },
-                values: new object[,]
-                {
-                    { 2, "Client", "ghofran@mail.com", "1234", "Ben Ali", "Ghofran", "0600000000" },
-                    { 3, "Client", "mariem@mail.com", "1234", "Trabelsi", "Mariem", "0611111111" },
-                    { 4, "Client", "yasmine@mail.com", "1234", "Gharbi", "Yasmine", "0622222222" }
-                });
-
-            migrationBuilder.InsertData(
-                table: "Parkings",
-                columns: new[] { "Id", "AdministrateurId", "Adresse", "Capacite", "Nom" },
-                values: new object[] { 1, 1, "12 rue de la Gare", 20, "Parking Centre" });
-
-            migrationBuilder.InsertData(
-                table: "Vehicules",
-                columns: new[] { "Id", "ClientId", "Immatriculation", "Marque", "Modele", "Type" },
-                values: new object[,]
-                {
-                    { 1, 2, "AB-123-CD", "Peugeot", "208", "Voiture" },
-                    { 2, 3, "EF-456-GH", "Renault", "Zoe", "Voiture" },
-                    { 3, 4, "IJ-789-KL", "Yamaha", "MT-07", "Moto" }
-                });
-
-            migrationBuilder.InsertData(
-                table: "Places",
-                columns: new[] { "Id", "Etage", "Numero", "ParkingId", "Statut", "Type" },
-                values: new object[,]
-                {
-                    { 1, 0, "A01", 1, "LIBRE", "Standard" },
-                    { 2, 0, "A02", 1, "LIBRE", "Standard" },
-                    { 3, 0, "A03", 1, "LIBRE", "Standard" },
-                    { 4, 0, "A04", 1, "LIBRE", "Moto" },
-                    { 5, 1, "B01", 1, "LIBRE", "Electrique" },
-                    { 6, 1, "B02", 1, "LIBRE", "Electrique" },
-                    { 7, 1, "B03", 1, "LIBRE", "Standard" },
-                    { 8, 1, "B04", 1, "HORS_SERVICE", "Standard" }
-                });
-
-            migrationBuilder.InsertData(
-                table: "Tarifs",
-                columns: new[] { "Id", "ParkingId", "PrixHeure", "PrixJour", "TypePlace" },
-                values: new object[,]
-                {
-                    { 1, 1, 2.5, 20.0, "Standard" },
-                    { 2, 1, 3.0, 25.0, "Electrique" },
-                    { 3, 1, 1.0, 8.0, "Moto" }
-                });
-
             migrationBuilder.CreateIndex(
                 name: "IX_Paiements_ReservationId",
                 table: "Paiements",

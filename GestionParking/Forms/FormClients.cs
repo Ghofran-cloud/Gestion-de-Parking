@@ -8,41 +8,27 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GestionParking.Forms
 {
-
-   
-    public class FormClients : Form
-    {
-        
-
     /// <summary>
-    /// Membre 1 — Gestion des clients (CRUD) et de leurs véhicules.
+    /// Membre 1 — Gestion de TOUS les clients (CRUD) et de leurs véhicules. Écran réservé à l'administrateur.
+    /// (Un client, lui, gère son propre compte dans FormEspaceClient.)
     /// </summary>
     public class FormClients : Form
     {
         // Un seul DbContext pendant toute la vie de la fenêtre
-
         private readonly ParkingContext db = new ParkingContext();
 
         private readonly DataGridView grilleClients = new DataGridView();
         private readonly DataGridView grilleVehicules = new DataGridView();
         private readonly TextBox txtRecherche = new TextBox();
 
-
-        
-
         // Champs du client
-
         private readonly TextBox txtNom = new TextBox();
         private readonly TextBox txtPrenom = new TextBox();
         private readonly TextBox txtEmail = new TextBox();
         private readonly TextBox txtTelephone = new TextBox();
         private readonly TextBox txtMotDePasse = new TextBox { UseSystemPasswordChar = true };
 
-
-        
-
         // Champs du véhicule
-
         private readonly TextBox txtImmat = new TextBox { Width = 130 };
         private readonly TextBox txtMarque = new TextBox { Width = 120 };
         private readonly TextBox txtModele = new TextBox { Width = 120 };
@@ -51,17 +37,15 @@ namespace GestionParking.Forms
 
         public FormClients()
         {
+            // Liste de TOUS les clients : réservé aux administrateurs
+            if (!Session.EstAdministrateur)
+                throw new UnauthorizedAccessException("Accès réservé aux administrateurs.");
+
             Theme.AppliquerFenetre(this, "Gestion des clients", 1200, 740);
             ConstruireInterface();
             ChargerClients();
             FormClosed += (s, e) => db.Dispose();
         }
-
-
-       
-        private void ConstruireInterface()
-        {
-            
 
         // =====================================================================
         //  Construction de l'interface
@@ -69,7 +53,6 @@ namespace GestionParking.Forms
         private void ConstruireInterface()
         {
             // ----- Zone centrale : recherche + grille des clients + véhicules -----
-
             var centre = new Panel { Dock = DockStyle.Fill, Padding = new Padding(20) };
 
             Theme.StyliserGrille(grilleClients);
@@ -88,11 +71,7 @@ namespace GestionParking.Forms
             centre.Controls.Add(barreRecherche);
             Controls.Add(centre);
 
-
-            
-
             // ----- Panneau de droite : formulaire du client -----
-
             var panneau = Theme.CreerPanneauDroite("Fiche client");
             int y = 60;
             Theme.AjouterChamp(panneau, "Nom *", txtNom, ref y);
@@ -112,11 +91,7 @@ namespace GestionParking.Forms
             Theme.CreerRangeeBoutons(panneau, y + 10, btnAjouter, btnModifier, btnSupprimer, btnVider);
             Controls.Add(panneau);
 
-
-            
-
             // ----- Bandeau du haut -----
-
             Controls.Add(Theme.CreerEntete("👤  Clients", "Sélectionnez un client dans la liste pour le modifier ou le supprimer"));
         }
 
@@ -125,6 +100,7 @@ namespace GestionParking.Forms
             var zone = new Panel { Dock = DockStyle.Bottom, Height = 250, Padding = new Padding(0, 12, 0, 0) };
 
             Theme.StyliserGrille(grilleVehicules);
+            grilleVehicules.SelectionChanged += (s, e) => AfficherVehiculeSelectionne();
 
             lblVehicules.Text = "Véhicules du client";
             lblVehicules.Font = new Font("Segoe UI Semibold", 12F);
@@ -144,10 +120,13 @@ namespace GestionParking.Forms
             barre.Controls.Add(cmbType);
 
             var btnAjouterV = Theme.CreerBouton("➕ Véhicule", Theme.Vert, 120);
+            var btnModifierV = Theme.CreerBouton("✏", Theme.Bleu, 44);
             var btnSupprimerV = Theme.CreerBouton("🗑", Theme.Rouge, 44);
             btnAjouterV.Click += (s, e) => AjouterVehicule();
+            btnModifierV.Click += (s, e) => ModifierVehicule();
             btnSupprimerV.Click += (s, e) => SupprimerVehicule();
             barre.Controls.Add(btnAjouterV);
+            barre.Controls.Add(btnModifierV);
             barre.Controls.Add(btnSupprimerV);
 
             zone.Controls.Add(grilleVehicules);
@@ -159,13 +138,9 @@ namespace GestionParking.Forms
         private static Label PetitLabel(string texte) =>
             new Label { Text = texte, AutoSize = true, ForeColor = Theme.Gris, Margin = new Padding(6, 9, 2, 0) };
 
-
-       
-
         // =====================================================================
         //  Lecture (R du CRUD)
         // =====================================================================
-
         private void ChargerClients()
         {
             string filtre = txtRecherche.Text.Trim().ToLower();
@@ -215,15 +190,62 @@ namespace GestionParking.Forms
             grilleVehicules.DataSource = client.Vehicules
                 .Select(v => new { v.Id, Immatriculation = v.Immatriculation, v.Marque, Modèle = v.Modele, v.Type })
                 .ToList();
+
+            // La liste vient d'être rechargée : aucun véhicule sélectionné, champs vides
+            txtImmat.Clear(); txtMarque.Clear(); txtModele.Clear();
+            grilleVehicules.ClearSelection();
         }
 
+        /// <summary>Id du véhicule sélectionné dans la grille (null si aucune ligne sélectionnée).</summary>
+        private int? VehiculeSelectionneId() =>
+            grilleVehicules.SelectedRows.Count == 0 ? null : grilleVehicules.SelectedRows[0].Cells["Id"].Value as int?;
 
-        
+        private void AfficherVehiculeSelectionne()
+        {
+            if (grilleVehicules.SelectedRows.Count == 0 || !grilleVehicules.Columns.Contains("Immatriculation")) return;
+            var ligne = grilleVehicules.SelectedRows[0];
+            txtImmat.Text = ligne.Cells["Immatriculation"].Value?.ToString() ?? "";
+            txtMarque.Text = ligne.Cells["Marque"].Value?.ToString() ?? "";
+            txtModele.Text = ligne.Cells["Modèle"].Value?.ToString() ?? "";
+            cmbType.Text = ligne.Cells["Type"].Value?.ToString() ?? "Voiture";
+        }
+
+        private void ModifierVehicule()
+        {
+            var client = ClientSelectionne();
+            int? id = VehiculeSelectionneId();
+            if (client == null || id == null) { Theme.Erreur("Sélectionnez un véhicule à modifier."); return; }
+            if (txtImmat.Text.Trim() == "" || txtMarque.Text.Trim() == "")
+            {
+                Theme.Erreur("L'immatriculation et la marque sont obligatoires.");
+                return;
+            }
+
+            var vehicule = client.Vehicules.FirstOrDefault(v => v.Id == id);
+            if (vehicule == null) return;
+
+            string immat = txtImmat.Text.Trim().ToUpper();
+            if (client.Vehicules.Any(v => v.Id != vehicule.Id && v.Immatriculation == immat))
+            {
+                Theme.Erreur("Ce véhicule est déjà enregistré.");
+                return;
+            }
+
+            vehicule.Immatriculation = immat;
+            vehicule.Marque = txtMarque.Text.Trim();
+            vehicule.Modele = txtModele.Text.Trim();
+            vehicule.Type = cmbType.Text;
+
+            if (Enregistrer())
+            {
+                ChargerVehicules(client);
+                Theme.Info("Le véhicule a été modifié.");
+            }
+        }
 
         // =====================================================================
         //  Création / Modification / Suppression (C, U, D du CRUD)
         // =====================================================================
-
         private bool FormulaireValide(bool motDePasseObligatoire)
         {
             if (txtNom.Text.Trim() == "" || txtPrenom.Text.Trim() == "" || txtEmail.Text.Trim() == "")
@@ -313,11 +335,7 @@ namespace GestionParking.Forms
 
             try
             {
-
-                
-
                 // On utilise la méthode métier de la classe Client
-
                 client.AjouterVehicule(new Vehicule
                 {
                     Immatriculation = txtImmat.Text.Trim().ToUpper(),
@@ -343,7 +361,7 @@ namespace GestionParking.Forms
         private void SupprimerVehicule()
         {
             var client = ClientSelectionne();
-            int? id = Theme.IdSelectionne(grilleVehicules);
+            int? id = VehiculeSelectionneId();
             if (client == null || id == null) { Theme.Erreur("Sélectionnez un véhicule."); return; }
 
             var vehicule = db.Vehicules.Find(id);
@@ -358,14 +376,10 @@ namespace GestionParking.Forms
             }
         }
 
-
-       
-
         /// <summary>
         /// Enregistre les changements dans la base. En cas d'erreur (ex : email déjà utilisé),
         /// on affiche un message et on annule les changements en mémoire.
         /// </summary>
-
         private bool Enregistrer()
         {
             try
