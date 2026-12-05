@@ -52,6 +52,12 @@ Chaque classe du dossier `Models` décrit sa table avec des annotations :
 ## Équipe
 | Membre | Partie |
 |---|---|
-| Membre 1 | Utilisateurs : `Utilisateur`, `Client`, `Administrateur`, `Vehicule` + connexion (`Session`, `FormLogin`, `FormInscription`) + `FormClients` + `FormEspaceClient` |
-| Membre 2 | Parking : `Parking`, `Place`, `Tarif` + `ParkingContext`, migration, base + écran Parking |
-| Membre 3 | Réservation : `Reservation`, `Paiement` + `Program`, `Theme`, accueil + écran Réservations |
+| Yasmine (Membre 1) | Utilisateurs : `Utilisateur`, `Client`, `Administrateur`, `Vehicule` + connexion (`Session`, `FormLogin`, `FormInscription`) + `FormClients` + `FormEspaceClient` + `FormAdministrateurs` |
+| Ghofran (Membre 3) | Parking : `Parking`, `Place`, `Tarif` + `ParkingContext`, migration, base de départ + écrans `FormParking` et `FormEditionParking` |
+| Mariem (Membre 2) | Réservation : `Reservation`, `Paiement` + `Program`, `Theme`, accueil admin (`MainForm`) + écran `FormReservations` |
+
+### Historique Git
+Pour l'objectif 3, le code des trois parties a été assemblé puis commité depuis un seul compte
+(`yasminenajai-hue`). Le nom du membre responsable figure dans le message de chaque commit.
+Le travail individuel de départ est visible dans les branches et pull requests de chacune :
+`partie-mariem` (PR #3), `partie-GHOFRAN` (PR #4), `partie-yasmine` (PR #5).
